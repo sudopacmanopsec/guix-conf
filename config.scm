@@ -1,30 +1,28 @@
-;; Per-machine settings. EVERY value marked CHANGE must match this machine.
-;; Copy them from your current /etc/config.scm.
+;; Per-machine settings.
 (use-modules (gnu)
              (my base))
 
 (my-os
- #:host-name "guix-box"                    ; CHANGE
- #:user-name "me"                          ; CHANGE (your existing username)
+ #:host-name "guix"
+ #:user-name "haadi"                       ; must be your username on that machine
  #:timezone "Europe/London"
- #:locale "en_GB.utf8"
- #:layout "gb"
- #:nvidia? #t                              ; #f on machines without NVIDIA
+ #:locale "en_US.utf8"
+ #:layout "us"
+ #:nvidia? #t                              ; #f if no NVIDIA card
 
- #:bootloader (bootloader-configuration    ; CHANGE if BIOS/legacy boot
+ #:bootloader (bootloader-configuration
                (bootloader grub-efi-bootloader)
                (targets '("/boot/efi"))
-               (keyboard-layout (keyboard-layout "gb")))
+               (keyboard-layout (keyboard-layout "us")))
 
- #:file-systems (list (file-system         ; CHANGE
+ #:file-systems (list (file-system
                        (mount-point "/")
-                       (device (file-system-label "CHANGE-ME-ROOT"))
+                       (device "/dev/sdb3")
                        (type "ext4"))
-                      (file-system         ; CHANGE
+                      (file-system
                        (mount-point "/boot/efi")
-                       (device (file-system-label "CHANGE-ME-EFI"))
+                       (device "/dev/sdb1")
                        (type "vfat")))
 
- ;; #:mapped-devices (list ...)            ; if you use LUKS
- ;; #:swap-devices (list ...)              ; if you use swap
- )
+ #:swap-devices (list (swap-space
+                       (target "/dev/sdb2"))))
