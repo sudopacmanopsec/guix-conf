@@ -1,0 +1,14 @@
+https://ci.guix.gnu.org
+https://bordeaux.guix.gnu.org
+https://substitutes.nonguix.org
+https://cache-cdn.guix.moe
+https://cache-fi.guix.moe
+https://cache-us-lax.guix.moe
+https://cache-sg.guix.moe
+https://guix.bordeaux.inria.fr
+https://substitutes.guix.gofranz.com
+https://hydra-guix-129.guix.gnu.org
+https://bordeaux-us-east-mirror.cbaines.net
+https://bordeaux-guix.jing.rocks
+https://berlin-guix.jing.rocks
+https://mirrors.sjtug.sjtu.edu.cn/guix
