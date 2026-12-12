@@ -1,99 +1,85 @@
 # Guix System: linux-lts, NVIDIA (open modules), MangoWM
 
-| File | Purpose |
-|---|---|
-| `channels.scm` | guix, nonguix, mangowm (guix-science optional) |
-| `config.scm` | per-machine: host, user, bootloader, disks |
-| `modules/my/base.scm` | shared: kernel, NVIDIA, substitutes, packages |
-| `keys/*.pub` | public signing keys for the extra substitute servers |
-| `substitute-urls.txt` | server list for the first pull and reconfigure |
-| `scripts/bootstrap.sh` | authorize keys, install channels, `guix pull` |
+Setup steps for a new machine that already runs Guix System.
 
-NVIDIA modules: Guix has no DKMS. The modules are built against the
-configured kernel on each reconfigure, so kernel and driver stay in step.
+## 1. Clone
 
-## Put it in git
-
+    guix shell git nss-certs -- git clone https://github.com/sudopacmanopsec/guix-conf.git ~/guix-conf
     cd ~/guix-conf
-    git init -b main && git add . && git commit -m "Guix config"
-    git remote add origin https://github.com/sudopacmanopsec/guix-conf.git
-    git push -u origin main
 
-On a machine without git: `guix shell git nss-certs -- git clone https://github.com/sudopacmanopsec/guix-conf.git`
+## 2. Edit for this machine
 
-## Swap linux-libre for linux-lts
+    sudo cp /etc/config.scm /etc/config.scm.libre.bak
+    cat /etc/config.scm
+    nano config.scm       # or vi
 
-1. Back up, and read your current config (you will copy values from it):
+- Copy host name, user name, `bootloader`, `file-systems`, `mapped-devices`
+  and `swap-devices` from the old config into the CHANGE lines.
+- Move any other services or packages you added into `modules/my/base.scm`,
+  or they will be removed.
+- No NVIDIA card: set `#:nvidia? #f`.
+- NVIDIA older than GTX 16 / RTX 20: set
+  `#:open-source-kernel-module? #f` in `modules/my/base.scm`.
 
-       sudo cp /etc/config.scm /etc/config.scm.libre.bak
-       cat /etc/config.scm
-       lspci | grep -i -E 'vga|3d'      # or: guix shell pciutils -- lspci
+## 3. Add keys and channels, then pull
 
-2. Clone this repo and edit `config.scm`. Copy `bootloader`,
-   `file-systems`, `mapped-devices`, `swap-devices`, host and user names.
-   Anything else you added to `/etc/config.scm` (services, packages,
-   groups) goes into `modules/my/base.scm`, or it will be removed.
+    ./scripts/bootstrap.sh
+    hash guix
+    guix describe         # should list guix, nonguix, mangowm
 
-3. Authorize keys and pull:
+## 4. Test build
 
-       ./scripts/bootstrap.sh
-       hash guix
-       guix describe          # should list guix, nonguix, mangowm
+    URLS=$(tr '\n' ' ' < substitute-urls.txt)
+    guix system build -L modules config.scm --substitute-urls="$URLS"
 
-4. Set the server list, then build without switching:
+If it starts compiling the kernel, press Ctrl-C, wait a day, `guix pull`
+and try again.
 
-       URLS=$(tr '\n' ' ' < substitute-urls.txt)
-       guix system build -L modules config.scm --substitute-urls="$URLS"
+## 5. Switch from linux-libre to linux-lts
 
-   If it starts compiling the kernel (hours), press Ctrl-C, wait a day for
-   the substitute server to catch up, then `guix pull` and retry.
+    sudo guix system reconfigure -L modules config.scm --substitute-urls="$URLS"
+    sudo reboot
 
-5. Switch and reboot:
+## 6. Start MangoWM
 
-       sudo guix system reconfigure -L modules config.scm --substitute-urls="$URLS"
-       sudo reboot
+Log in on the text console:
 
-6. Log in on the TTY and start Mango:
+    dbus-run-session mango
 
-       dbus-run-session mango
+## 7. Check
 
-7. Verify:
-
-       uname -r                        # 6.x without "-gnu"
-       cat /proc/driver/nvidia/version # should mention "Open Kernel Module"
-       nvidia-smi
+    uname -r                          # no "-gnu" at the end
+    cat /proc/driver/nvidia/version   # "Open Kernel Module"
+    nvidia-smi
 
 ## If it breaks
 
 In GRUB choose "GNU system, old configurations" and boot the previous one.
-Then run `sudo guix system roll-back` to make it the default.
+Then run `sudo guix system roll-back`.
 
-## Another machine
+## Updating later
 
-It needs Guix System already installed. Clone, copy `config.scm` to
-`config-<name>.scm`, edit that, and follow steps 3 to 7 using that file.
-
-To get the exact same package versions on both machines:
-
-    guix describe -f channels > channels-lock.scm   # on the good machine; commit it
-    guix pull -C channels-lock.scm                  # on the other one
-
-## Updating
-
+    cd ~/guix-conf && git pull
+    cp channels.scm ~/.config/guix/channels.scm
     guix pull && hash guix
     sudo guix system reconfigure -L modules config.scm
 
+## Files
+
+| File | Purpose |
+|---|---|
+| `channels.scm` | guix, nonguix, mangowm |
+| `config.scm` | per-machine: host, user, bootloader, disks |
+| `modules/my/base.scm` | kernel, NVIDIA, substitutes, packages |
+| `keys/*.pub` | signing keys for extra substitute servers |
+| `substitute-urls.txt` | server list for bootstrap and reconfigure |
+| `scripts/bootstrap.sh` | add keys, install channels, `guix pull` |
+
 ## Notes
 
-- Authorizing a key lets that server supply binaries to your system. Remove
-  the URL and key of any server you don't want (`base.scm`, `keys/`,
-  `bootstrap.sh`).
-- guix.moe now uses the nonguix signing key (checked 2026-12-12):
-  https://ultrarare.space/en/posts/guix-build-farm/
-- guix.bordeaux.inria.fr and substitutes.guix.gofranz.com mainly serve the
-  guix-science and pantherx channels.
-- To change servers, edit `substitute-urls.txt` and `modules/my/base.scm`.
-  If lookups are slow, remove mirrors first.
-- Guix itself also packages `mangowm`. If the upstream channel breaks,
-  remove it, delete `(mangowm)` from `base.scm`, and replace `mangowm-git`
-  with `(specification->package "mangowm")`.
+- Each authorized key lets that server supply binaries. To change servers,
+  edit `substitute-urls.txt`, `modules/my/base.scm` and `keys/`.
+- guix.moe uses the nonguix signing key.
+- If the mangowm channel breaks, remove it from `channels.scm`, delete
+  `(mangowm)` from `base.scm`, and replace `mangowm-git` with
+  `(specification->package "mangowm")`.
