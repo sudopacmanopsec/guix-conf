@@ -1,6 +1,6 @@
 # guix-conf
 
-Guix System with linux-lts, NVIDIA open modules, MangoWM and SDDM, on btrfs.
+Guix System with linux-lts, NVIDIA open modules, MangoWM, TTY login, on btrfs.
 
 ## Install onto sda
 
@@ -15,12 +15,12 @@ It formats nothing. It labels the three partitions, creates the `@guix` and
 
 ## First boot
 
-1. At the login screen press Ctrl+Alt+F3, log in as `root` (no password yet):
+1. Log in as `root` (no password yet):
 
        passwd
        passwd haadi
 
-2. `reboot`, then log in as haadi and pick **mango**.
+2. `reboot`, log in as haadi and run `dbus-run-session mango`.
 3. In a terminal:
 
        /etc/guix-conf/user.sh

@@ -9,7 +9,7 @@
              (nongnu system linux-initrd)
              (nonguix transformations)
              (mangowm))
-(use-service-modules desktop sddm ssh xorg)
+(use-service-modules desktop ssh xorg)
 
 (define (btrfs mount subvol)
   (file-system
@@ -21,8 +21,7 @@
 ((nonguix-transformation-nvidia
   #:driver nvda-580
   #:open-source-kernel-module? #t    ; GTX 16 / RTX 20 or newer
-  #:kernel-mode-setting? #t
-  #:configure-xorg? sddm-service-type)
+  #:kernel-mode-setting? #t)
  (operating-system
    (host-name "guix")
    (timezone "Europe/London")
@@ -71,7 +70,6 @@
 
    (services
     (cons* (service openssh-service-type)
-           (service sddm-service-type)
            (modify-services %desktop-services
              (delete gdm-service-type)
              (guix-service-type
