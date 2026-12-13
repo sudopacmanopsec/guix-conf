@@ -1,17 +1,22 @@
 # guix-conf
 
-Guix System with linux-lts, NVIDIA open modules, MangoWM, TTY login, on btrfs.
+Guix System with linux-lts, NVIDIA open modules and MangoWM, on btrfs.
+No display manager: you log in on a TTY.
 
-## Install onto sda
+## Install
 
-Boot the existing Guix (on the other drive), then:
+The target disk needs: partition 1 EFI (vfat), 2 swap, 3 btrfs.
+Nothing is formatted. Guix goes into new `@guix` and `@guix-home` subvolumes.
+
+From the Guix USB: connect to the network in the installer, press
+Ctrl+Alt+F3, then (from Guix on another disk, the commands are the same):
 
     guix shell git nss-certs -- git clone https://github.com/sudopacmanopsec/guix-conf.git
     cd guix-conf
-    ./install.sh            # or: ./install.sh /dev/sdX
+    lsblk -f                  # find the disk with the btrfs partition
+    ./install.sh /dev/sda     # use that disk
 
-It formats nothing. It labels the three partitions, creates the `@guix` and
-`@guix-home` subvolumes, and installs next to NixOS.
+If it fails, fix the problem and run the same command again.
 
 ## First boot
 
@@ -20,10 +25,13 @@ It formats nothing. It labels the three partitions, creates the `@guix` and
        passwd
        passwd haadi
 
-2. `reboot`, log in as haadi and run `dbus-run-session mango`.
-3. In a terminal:
+2. `reboot`, log in as haadi, then run once:
 
        /etc/guix-conf/user.sh
+
+3. Start the desktop:
+
+       dbus-run-session mango
 
 ## Day to day
 
@@ -36,8 +44,6 @@ Update: `guix pull && rebuild`
 
     sudo mkdir -p /mnt/nixos
     sudo mount -o ro,subvolid=5 LABEL=guix /mnt/nixos
-
-The NixOS files and the new Guix subvolumes are all in there.
 
 ## If it breaks
 
