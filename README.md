@@ -1,85 +1,44 @@
-# Guix System: linux-lts, NVIDIA (open modules), MangoWM
+# guix-conf
 
-Setup steps for a new machine that already runs Guix System.
+Guix System with linux-lts, NVIDIA open modules, MangoWM and SDDM, on btrfs.
 
-## 1. Clone
+## Install onto sda
 
-    guix shell git nss-certs -- git clone https://github.com/sudopacmanopsec/guix-conf.git ~/guix-conf
-    cd ~/guix-conf
+Boot the existing Guix (on the other drive), then:
 
-## 2. Edit for this machine
+    guix shell git nss-certs -- git clone https://github.com/sudopacmanopsec/guix-conf.git
+    cd guix-conf
+    ./install.sh            # or: ./install.sh /dev/sdX
 
-    sudo cp /etc/config.scm /etc/config.scm.libre.bak
-    cat /etc/config.scm
-    nano config.scm       # or vi
+It formats nothing. It labels the three partitions, creates the `@guix` and
+`@guix-home` subvolumes, and installs next to NixOS.
 
-- Copy host name, user name, `bootloader`, `file-systems`, `mapped-devices`
-  and `swap-devices` from the old config into the CHANGE lines.
-- Move any other services or packages you added into `modules/my/base.scm`,
-  or they will be removed.
-- No NVIDIA card: set `#:nvidia? #f`.
-- NVIDIA older than GTX 16 / RTX 20: set
-  `#:open-source-kernel-module? #f` in `modules/my/base.scm`.
+## First boot
 
-## 3. Add keys and channels, then pull
+1. At the login screen press Ctrl+Alt+F3, log in as `root` (no password yet):
 
-    ./scripts/bootstrap.sh
-    hash guix
-    guix describe         # should list guix, nonguix, mangowm
+       passwd
+       passwd haadi
 
-## 4. Test build
+2. `reboot`, then log in as haadi and pick **mango**.
+3. In a terminal:
 
-    URLS=$(tr '\n' ' ' < substitute-urls.txt)
-    guix system build -L modules config.scm --substitute-urls="$URLS"
+       /etc/guix-conf/user.sh
 
-If it starts compiling the kernel, press Ctrl-C, wait a day, `guix pull`
-and try again.
+## Day to day
 
-## 5. Switch from linux-libre to linux-lts
+    nvim /etc/guix-conf/config.scm
+    rebuild
 
-    sudo guix system reconfigure -L modules config.scm --substitute-urls="$URLS"
-    sudo reboot
+Update: `guix pull && rebuild`
 
-## 6. Start MangoWM
+## Old NixOS files
 
-Log in on the text console:
+    sudo mkdir -p /mnt/nixos
+    sudo mount -o ro,subvolid=5 LABEL=guix /mnt/nixos
 
-    dbus-run-session mango
-
-## 7. Check
-
-    uname -r                          # no "-gnu" at the end
-    cat /proc/driver/nvidia/version   # "Open Kernel Module"
-    nvidia-smi
+The NixOS files and the new Guix subvolumes are all in there.
 
 ## If it breaks
 
-In GRUB choose "GNU system, old configurations" and boot the previous one.
-Then run `sudo guix system roll-back`.
-
-## Updating later
-
-    cd ~/guix-conf && git pull
-    cp channels.scm ~/.config/guix/channels.scm
-    guix pull && hash guix
-    sudo guix system reconfigure -L modules config.scm
-
-## Files
-
-| File | Purpose |
-|---|---|
-| `channels.scm` | guix, nonguix, mangowm |
-| `config.scm` | per-machine: host, user, bootloader, disks |
-| `modules/my/base.scm` | kernel, NVIDIA, substitutes, packages |
-| `keys/*.pub` | signing keys for extra substitute servers |
-| `substitute-urls.txt` | server list for bootstrap and reconfigure |
-| `scripts/bootstrap.sh` | add keys, install channels, `guix pull` |
-
-## Notes
-
-- Each authorized key lets that server supply binaries. To change servers,
-  edit `substitute-urls.txt`, `modules/my/base.scm` and `keys/`.
-- guix.moe uses the nonguix signing key.
-- If the mangowm channel breaks, remove it from `channels.scm`, delete
-  `(mangowm)` from `base.scm`, and replace `mangowm-git` with
-  `(specification->package "mangowm")`.
+Pick an older system in GRUB, or boot NixOS from the firmware boot menu.
